@@ -4,6 +4,8 @@
  * OpenAI como reserva automática se o Groq falhar.
  */
 
+import { obterConfig } from '@/lib/config';
+
 export interface MensagemIA {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -21,22 +23,22 @@ export interface RespostaIA<T> {
 interface Provedor {
   nome: 'groq' | 'openai';
   baseUrl: string;
-  chave: string | undefined;
+  chave: string | null;
   modelo: string;
 }
 
-function provedoresConfigurados(): Provedor[] {
+async function provedoresConfigurados(): Promise<Provedor[]> {
   const lista: Provedor[] = [
     {
       nome: 'groq',
       baseUrl: 'https://api.groq.com/openai/v1',
-      chave: process.env.GROQ_API_KEY,
+      chave: await obterConfig('GROQ_API_KEY'),
       modelo: process.env.GROQ_MODELO ?? 'llama-3.3-70b-versatile',
     },
     {
       nome: 'openai',
       baseUrl: 'https://api.openai.com/v1',
-      chave: process.env.OPENAI_API_KEY,
+      chave: await obterConfig('OPENAI_API_KEY'),
       modelo: process.env.OPENAI_MODELO ?? 'gpt-4o-mini',
     },
   ];
@@ -51,7 +53,7 @@ export async function gerarJson<T>(
   mensagens: MensagemIA[],
   opcoes: { temperatura?: number; maxTokens?: number } = {},
 ): Promise<RespostaIA<T>> {
-  const provedores = provedoresConfigurados();
+  const provedores = await provedoresConfigurados();
   if (!provedores.length) {
     throw new Error('Nenhuma chave de IA configurada. Defina GROQ_API_KEY ou OPENAI_API_KEY.');
   }

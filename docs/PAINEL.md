@@ -10,7 +10,7 @@ ofertas no WhatsApp e o que procura) e **Canais e integrações** (status de cad
 
 1. Na Vercel: **Storage → Create Database → Neon (Postgres)** e ligue ao projeto. Isso cria a variável `DATABASE_URL`.
 2. Abra o **SQL Editor** do Neon e rode, nesta ordem, o conteúdo de:
-   `db/schema.sql` → `db/seed.sql` → `db/002_seguranca.sql` → `db/003_painel.sql`
+   `db/schema.sql` → `db/seed.sql` → `db/002_seguranca.sql` → `db/003_painel.sql` → `db/004_plataformas.sql`
 
 ## 2. Variáveis na Vercel (Settings → Environment Variables)
 
@@ -28,6 +28,12 @@ Opcionais do radar: `RADAR_CATEGORIAS_ML` (padrão `MLB1430`, Calçados, Roupas 
 `RADAR_TAXAS_MEDIAS` (0.3 = 30%), `RADAR_FRETE_MEDIO` (12).
 
 Depois de salvar as variáveis, faça **Redeploy**.
+
+> **Chaves pelo painel:** só `DATABASE_URL`, `ADMIN_TOKEN`, Turnstile e `CRON_SECRET` precisam ficar na Vercel.
+> As chaves de IA, Mercado Livre, CJ, AliExpress e dos outros canais podem ser coladas direto em
+> **Canais e integrações → Configurar** (veja a seção 7). Elas ficam **criptografadas** no banco
+> (AES-256-GCM, com a chave derivada de `CHAVE_CRIPTOGRAFIA` ou, se não existir, do `ADMIN_TOKEN`).
+> Se trocar o `ADMIN_TOKEN` depois, cole as chaves de novo (ou defina `CHAVE_CRIPTOGRAFIA` antes e nunca a troque).
 
 ## 3. Primeiro acesso
 
@@ -75,3 +81,27 @@ Para ganhar mais por venda, aumente a `margem_liquida_alvo` em `regras_precifica
 - Em **Clientes**, “Enviar oferta” abre o WhatsApp com a mensagem pronta e o produto da categoria de interesse.
 - Se o cliente responder **SAIR**, clique em “Pediu SAIR”: ele some da lista e não recebe mais nada.
 - Envio 100% automático exige a **WhatsApp Cloud API** (Meta) com modelos de mensagem aprovados. É o próximo passo.
+
+## 7. Instalar as APIs pelo painel
+
+Em **Canais e integrações**, cada card tem **Configurar**: cole as chaves e salve (só o dono pode).
+O campo mostra apenas o final da chave salva (`••••ab12`); marque *remover* para apagar.
+
+- **Mercado Livre e AliExpress** usam login da conta (OAuth): depois de salvar as chaves do aplicativo, clique em
+  **Conectar conta**, entre na plataforma e autorize. No aplicativo da plataforma, cadastre como URL de retorno:
+  `https://SEU-SITE/api/integracoes/mercado_livre/retorno` e `https://SEU-SITE/api/integracoes/aliexpress/retorno`.
+- **CJ Dropshipping**: crie a conta grátis em cjdropshipping.com → *Authorization → API* → gere a **API Key** e cole.
+- **Ajustes de custo**: dólar fixo, impostos de importação estimados (padrão 45%) e estoque padrão.
+
+## 8. Buscar fornecedores de confiança
+
+**Fornecedores → 🔎 Buscar fornecedores**: digite o produto (ou clique numa oportunidade aprovada). A busca roda na
+CJ e no AliExpress ao mesmo tempo e ordena por **nota de confiança (0–100)**, que considera:
+envio de armazém no Brasil, nota da loja, % de avaliações positivas, quantidade vendida, quantas lojas já vendem
+e prazo de entrega. Clique em *Por que esta nota?* para ver os motivos.
+
+Cada resultado mostra o custo em reais (dólar do dia + impostos estimados quando vem do exterior), o preço de venda
+sugerido e o lucro. **Importar produto** cria o rascunho com variações, fotos, preço com a sua margem e trava de
+estoque. Os produtos importados são atualizados todo dia junto com os outros fornecedores.
+
+Antes de ativar: faça **um pedido de teste** com cada fornecedor novo para conferir qualidade, embalagem e prazo.

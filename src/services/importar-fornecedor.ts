@@ -173,8 +173,15 @@ async function regraEstoqueDoFornecedor(fornecedorId: string): Promise<RegraEsto
 }
 
 export async function importarCatalogo(fornecedorId: string, texto: string, origem: string): Promise<RelatorioImportacao> {
-  const inicio = Date.now();
   const { linhas, erros } = interpretarPlanilha(texto);
+  return importarLinhas(fornecedorId, linhas, origem, erros);
+}
+
+/** Grava produtos já interpretados (planilha, feed ou API de plataforma de dropshipping). */
+export async function importarLinhas(
+  fornecedorId: string, linhas: LinhaProduto[], origem: string, erros: string[] = [],
+): Promise<RelatorioImportacao> {
+  const inicio = Date.now();
   const rel: RelatorioImportacao = {
     linhasLidas: linhas.length, produtosNovos: 0, produtosAtualizados: 0, variacoes: 0, semEstoque: 0, custoAlterado: 0, erros,
   };

@@ -34,7 +34,10 @@ export default async function Fornecedores() {
             dele, a loja calcula o preço com a sua margem e mantém custo e estoque atualizados.
           </p>
         </div>
-        <a href="/modelo-importacao.csv" download className="adm-botao">Baixar planilha modelo</a>
+        <div className="adm-linha-acoes">
+          <a href="/modelo-importacao.csv" download className="adm-botao">Baixar planilha modelo</a>
+          <a href="/admin/fornecedores/buscar" className="adm-botao adm-botao-primario">🔎 Buscar fornecedores</a>
+        </div>
       </header>
 
       <div className="adm-grade-2">

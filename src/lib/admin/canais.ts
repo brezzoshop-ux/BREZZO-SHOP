@@ -3,7 +3,9 @@
  * "Conectado" significa que as variáveis de ambiente do canal estão preenchidas na Vercel.
  */
 
-export type TipoCanal = 'marketplace' | 'hub' | 'infoproduto' | 'afiliado' | 'fornecedor';
+import { chavesPreenchidas } from '@/lib/config';
+
+export type TipoCanal = 'marketplace' | 'hub' | 'infoproduto' | 'afiliado' | 'fornecedor' | 'sistema';
 
 export interface CanalIntegracao {
   codigo: string;
@@ -13,9 +15,30 @@ export interface CanalIntegracao {
   requisitos: string;    // o que o dono precisa providenciar
   variaveis: string[];   // variáveis de ambiente que ativam o canal
   viaHub: boolean;       // pode ser ligado pelo hub (Bling/Tiny/Magis5) sem integração própria
+  rotulos?: Record<string, string>; // nome amigável de cada chave no formulário
+  publicas?: string[];   // chaves que não são segredo (ficam visíveis)
+  oauth?: 'mercado_livre' | 'aliexpress'; // precisa do botão "Conectar conta"
+  chaveConexao?: string; // chave que só existe depois de conectar a conta
+  ondeConseguir?: string; // link para criar as chaves
 }
 
 export const CANAIS: CanalIntegracao[] = [
+  {
+    codigo: 'ia', nome: 'Inteligência artificial', tipo: 'sistema',
+    como: 'Gera títulos, descrições e roteiros e avalia oportunidades. Basta uma das duas chaves (a Groq é mais barata).',
+    requisitos: 'Chave em console.groq.com (ou platform.openai.com).',
+    variaveis: ['GROQ_API_KEY', 'OPENAI_API_KEY'], viaHub: false,
+    rotulos: { GROQ_API_KEY: 'Chave da Groq', OPENAI_API_KEY: 'Chave da OpenAI (opcional)' },
+    ondeConseguir: 'https://console.groq.com/keys',
+  },
+  {
+    codigo: 'ajustes_custo', nome: 'Ajustes de custo (dropshipping)', tipo: 'sistema',
+    como: 'Usados para calcular o custo real dos produtos das plataformas. Em branco = valores padrão.',
+    requisitos: 'Opcional. Padrões: dólar do dia, 45% de impostos de importação e 10 unidades quando a plataforma não informa estoque.',
+    variaveis: ['COTACAO_USD', 'TAXA_IMPORTACAO_ESTIMADA', 'ESTOQUE_PADRAO_PLATAFORMA'], viaHub: false,
+    rotulos: { COTACAO_USD: 'Dólar fixo (ex.: 5.60)', TAXA_IMPORTACAO_ESTIMADA: 'Impostos de importação (ex.: 0.45 = 45%)', ESTOQUE_PADRAO_PLATAFORMA: 'Estoque padrão' },
+    publicas: ['COTACAO_USD', 'TAXA_IMPORTACAO_ESTIMADA', 'ESTOQUE_PADRAO_PLATAFORMA'],
+  },
   {
     codigo: 'hub', nome: 'Hub de marketplaces (Bling, Tiny ou Magis5)', tipo: 'hub',
     como: 'Uma conexão só publica produtos, sincroniza estoque e preço e recebe pedidos de vários marketplaces ao mesmo tempo.',
@@ -25,8 +48,10 @@ export const CANAIS: CanalIntegracao[] = [
   {
     codigo: 'mercado_livre', nome: 'Mercado Livre', tipo: 'marketplace',
     como: 'API oficial (OAuth): anúncios, estoque, preço, perguntas e pedidos.',
-    requisitos: 'Conta de vendedor + aplicativo em developers.mercadolivre.com.br.',
+    requisitos: 'Conta de vendedor + aplicativo em developers.mercadolivre.com.br (o radar de oportunidades também usa).',
     variaveis: ['ML_CLIENT_ID', 'ML_CLIENT_SECRET'], viaHub: true,
+    rotulos: { ML_CLIENT_ID: 'Client ID (App ID)', ML_CLIENT_SECRET: 'Client Secret' }, publicas: ['ML_CLIENT_ID'],
+    oauth: 'mercado_livre', chaveConexao: 'ML_REFRESH_TOKEN', ondeConseguir: 'https://developers.mercadolivre.com.br/devcenter',
   },
   {
     codigo: 'shopee', nome: 'Shopee', tipo: 'marketplace',
@@ -53,10 +78,19 @@ export const CANAIS: CanalIntegracao[] = [
     variaveis: ['TIKTOK_SHOP_APP_KEY', 'TIKTOK_SHOP_APP_SECRET'], viaHub: true,
   },
   {
+    codigo: 'cj', nome: 'CJ Dropshipping', tipo: 'fornecedor',
+    como: 'Fornecedor de dropshipping com armazém no Brasil e na China: você busca produtos no painel, importa com um clique e a CJ envia direto ao cliente.',
+    requisitos: 'Cadastro grátis em cjdropshipping.com → Authorization → API → gerar a API Key.',
+    variaveis: ['CJ_API_KEY'], viaHub: false, rotulos: { CJ_API_KEY: 'API Key' },
+    ondeConseguir: 'https://cjdropshipping.com',
+  },
+  {
     codigo: 'aliexpress', nome: 'AliExpress', tipo: 'fornecedor',
-    como: 'Usado como fornecedor (importar produtos e fazer pedidos) ou como afiliado. Vender dentro dele exige o programa de vendedores locais.',
-    requisitos: 'Conta no AliExpress Open Platform (dropshipping) ou no programa de afiliados.',
+    como: 'Busca produtos e lojas avaliadas do AliExpress (inclusive com envio do Brasil) e importa com um clique.',
+    requisitos: 'Conta no AliExpress Open Platform (perfil Dropshipping) → criar app → App Key e App Secret → depois clicar em Conectar.',
     variaveis: ['ALIEXPRESS_APP_KEY', 'ALIEXPRESS_APP_SECRET'], viaHub: false,
+    rotulos: { ALIEXPRESS_APP_KEY: 'App Key', ALIEXPRESS_APP_SECRET: 'App Secret' }, publicas: ['ALIEXPRESS_APP_KEY'],
+    oauth: 'aliexpress', chaveConexao: 'ALIEXPRESS_REFRESH_TOKEN', ondeConseguir: 'https://openservice.aliexpress.com',
   },
   {
     codigo: 'temu', nome: 'Temu', tipo: 'marketplace',
@@ -114,11 +148,23 @@ export const ROTULO_TIPO: Record<TipoCanal, string> = {
   infoproduto: 'Produto digital',
   afiliado: 'Afiliado',
   fornecedor: 'Fornecedor',
+  sistema: 'Sistema',
 };
 
-export function statusCanal(c: CanalIntegracao): 'conectado' | 'parcial' | 'pendente' | 'manual' {
-  if (!c.variaveis.length) return 'manual';
-  const preenchidas = c.variaveis.filter((v) => Boolean(process.env[v])).length;
-  if (preenchidas === c.variaveis.length) return 'conectado';
-  return preenchidas ? 'parcial' : 'pendente';
+export type StatusCanal = 'conectado' | 'parcial' | 'pendente' | 'manual' | 'falta_conectar';
+
+/** Status de todos os canais de uma vez (chaves salvas no painel ou na Vercel). */
+export async function statusCanais(): Promise<Record<string, StatusCanal>> {
+  const todas = CANAIS.flatMap((c) => [...c.variaveis, ...(c.chaveConexao ? [c.chaveConexao] : [])]);
+  const preenchidas = await chavesPreenchidas(todas);
+  return Object.fromEntries(CANAIS.map((c) => {
+    if (!c.variaveis.length) return [c.codigo, 'manual'];
+    const n = c.variaveis.filter((v) => preenchidas.has(v)).length;
+    // IA: basta uma chave; ajustes: opcionais
+    if (c.codigo === 'ia') return [c.codigo, n ? 'conectado' : 'pendente'];
+    if (c.codigo === 'ajustes_custo') return [c.codigo, n ? 'conectado' : 'manual'];
+    if (n < c.variaveis.length) return [c.codigo, n ? 'parcial' : 'pendente'];
+    if (c.chaveConexao && !preenchidas.has(c.chaveConexao)) return [c.codigo, 'falta_conectar'];
+    return [c.codigo, 'conectado'];
+  }));
 }

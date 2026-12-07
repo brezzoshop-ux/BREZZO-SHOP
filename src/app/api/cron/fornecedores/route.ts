@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { consultar, registrarLogSync } from '@/lib/db';
 import { cronAutorizado } from '@/lib/cron';
 import { sincronizarFeed } from '@/services/importar-fornecedor';
+import { sincronizarPlataformas } from '@/services/busca-fornecedores';
 
 /**
  * GET /api/cron/fornecedores — atualiza custo e estoque de todos os fornecedores que têm link de feed.
+ * Também atualiza os produtos importados da CJ e do AliExpress.
  * Custo mudou → preço recalculado com a margem alvo. Estoque abaixo do mínimo → sai da loja.
  */
 export const maxDuration = 60;
@@ -24,5 +26,6 @@ export async function GET(req: NextRequest) {
       resultados.push({ fornecedor: f.nome, erro: mensagem });
     }
   }
-  return NextResponse.json({ fornecedores: resultados.length, resultados });
+  const plataformas = await sincronizarPlataformas().catch((e) => ({ erro: (e as Error).message }));
+  return NextResponse.json({ fornecedores: resultados.length, resultados, plataformas });
 }

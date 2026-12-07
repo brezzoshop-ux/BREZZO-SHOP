@@ -3,6 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { consultar, pool } from '@/lib/db';
 import { exigirAdminAcao, registrarAuditoria } from '@/lib/admin/sessao';
+import { CANAIS } from '@/lib/admin/canais';
+import { salvarConfig } from '@/lib/config';
+import { importarDaPlataforma } from '@/services/busca-fornecedores';
 import { executarRadar } from '@/services/radar-oportunidades';
 import type { ConteudoSeo } from '@/lib/ia/prompts';
 import { importarCatalogo, sincronizarFeed, type RelatorioImportacao } from '@/services/importar-fornecedor';
@@ -212,4 +215,53 @@ export async function registrarPedidoFornecedor(formulario: FormData) {
   await registrarAuditoria(admin, 'pedido.enviado_fornecedor', 'pedidos', pedidoId, { fornecedorId, numero, rastreio });
   revalidatePath('/admin/pedidos');
   revalidatePath('/admin');
+}
+
+// ---------------------------------------------------------------------
+// Integrações (chaves de API salvas criptografadas no banco)
+// ---------------------------------------------------------------------
+
+export async function salvarChavesIntegracao(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao(['dono']);
+  const canal = CANAIS.find((c) => c.codigo === formulario.get('codigo'));
+  if (!canal) return { ok: false, mensagem: 'Integração desconhecida.' };
+  const alteradas: string[] = [];
+  try {
+    for (const chave of canal.variaveis) {
+      if (formulario.get(`remover_${chave}`) === 'on') {
+        await salvarConfig(chave, null);
+        alteradas.push(`${chave} (removida)`);
+        continue;
+      }
+      const valor = String(formulario.get(chave) ?? '').trim();
+      if (!valor) continue; // em branco = mantém a atual
+      if (valor.length > 4000) return { ok: false, mensagem: `${chave}: valor grande demais.` };
+      await salvarConfig(chave, valor, !(canal.publicas ?? []).includes(chave));
+      alteradas.push(chave);
+    }
+  } catch (erro) {
+    return { ok: false, mensagem: (erro as Error).message };
+  }
+  if (!alteradas.length) return { ok: false, mensagem: 'Nada para salvar: preencha ao menos um campo.' };
+  // Nunca grava o valor na auditoria, só quais chaves mudaram
+  await registrarAuditoria(admin, 'integracao.chaves_alteradas', 'configuracoes', canal.codigo, { chaves: alteradas });
+  revalidatePath('/admin/canais');
+  return { ok: true, mensagem: `Salvo: ${alteradas.join(', ')}.` };
+}
+
+/** Importa da CJ/AliExpress o produto escolhido na busca (entra como rascunho). */
+export async function importarDaBusca(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  const plataforma = formulario.get('plataforma');
+  const id = String(formulario.get('id') ?? '');
+  const envio = formulario.get('envia_do_brasil');
+  if ((plataforma !== 'cj' && plataforma !== 'aliexpress') || !id) return { ok: false, mensagem: 'Produto inválido.' };
+  try {
+    const relatorio = await importarDaPlataforma(plataforma, id, envio === 'true' ? true : envio === 'false' ? false : null);
+    await registrarAuditoria(admin, 'produto.importado_plataforma', 'produtos', `${plataforma}:${id}`);
+    revalidatePath('/admin/produtos');
+    return { ok: relatorio.variacoes > 0, mensagem: relatorio.variacoes ? `Importado com ${relatorio.variacoes} variação(ões). Está em Produtos como rascunho.` : 'Nada importado.', relatorio };
+  } catch (erro) {
+    return { ok: false, mensagem: (erro as Error).message };
+  }
 }

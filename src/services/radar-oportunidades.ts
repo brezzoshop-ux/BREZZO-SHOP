@@ -1,5 +1,6 @@
 import { consultar, pool, registrarLogSync } from '@/lib/db';
 import { gerarJson } from '@/lib/ia/cliente';
+import { obterConfig, salvarConfig } from '@/lib/config';
 
 /**
  * Radar de oportunidades
@@ -24,22 +25,29 @@ interface AvaliacaoIA {
   justificativa: string;
 }
 
-/** Access token do Mercado Livre: renova com o refresh token quando houver app configurado. */
-async function tokenMercadoLivre(): Promise<string | null> {
-  const { ML_CLIENT_ID, ML_CLIENT_SECRET, ML_REFRESH_TOKEN, ML_ACCESS_TOKEN } = process.env;
-  if (ML_CLIENT_ID && ML_CLIENT_SECRET && ML_REFRESH_TOKEN) {
+/**
+ * Access token do Mercado Livre. O refresh token do ML só vale uma vez: a cada renovação
+ * vem um novo, que precisa ser guardado (senão a próxima renovação falha).
+ */
+export async function tokenMercadoLivre(): Promise<string | null> {
+  const [clientId, clientSecret, refresh] = await Promise.all([
+    obterConfig('ML_CLIENT_ID'), obterConfig('ML_CLIENT_SECRET'), obterConfig('ML_REFRESH_TOKEN'),
+  ]);
+  if (clientId && clientSecret && refresh) {
     const resp = await fetch(`${API_ML}/oauth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token', client_id: ML_CLIENT_ID, client_secret: ML_CLIENT_SECRET, refresh_token: ML_REFRESH_TOKEN,
-      }),
+      body: new URLSearchParams({ grant_type: 'refresh_token', client_id: clientId, client_secret: clientSecret, refresh_token: refresh }),
       signal: AbortSignal.timeout(15_000),
     });
-    if (resp.ok) return ((await resp.json()) as { access_token: string }).access_token;
+    if (resp.ok) {
+      const json = (await resp.json()) as { access_token: string; refresh_token?: string };
+      if (json.refresh_token && json.refresh_token !== refresh) await salvarConfig('ML_REFRESH_TOKEN', json.refresh_token);
+      return json.access_token;
+    }
     console.warn('[radar] Não foi possível renovar o token do Mercado Livre:', resp.status);
   }
-  return ML_ACCESS_TOKEN ?? null;
+  return obterConfig('ML_ACCESS_TOKEN');
 }
 
 async function getML<T>(caminho: string, token: string | null): Promise<T> {
