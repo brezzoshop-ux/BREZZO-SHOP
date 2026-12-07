@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { consultar, pool } from '@/lib/db';
 import { exigirAdmin } from '@/lib/seguranca/protecao';
-import { gerarJson } from '@/lib/ia/cliente';
+import { gerarJson, type MensagemIA } from '@/lib/ia/cliente';
 import {
   PROMPT_SISTEMA,
   montarPromptProduto,
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const termosProibidos = (await consultar<{ termo: string }>('SELECT termo FROM termos_proibidos')).map((t) => t.termo);
 
   // 2. Chama a IA (com 1 nova tentativa se aparecer termo proibido)
-  const mensagens = [
+  const mensagens: MensagemIA[] = [
     { role: 'system' as const, content: PROMPT_SISTEMA },
     {
       role: 'user' as const,
