@@ -15,7 +15,8 @@
     "testar": "node --experimental-strip-types --no-warnings scripts/testar-servicos.ts && node --experimental-strip-types --no-warnings scripts/testar-seguranca.ts",
     "tipos": "tsc --noEmit",
     "db:seguranca": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/002_seguranca.sql",
-    "criar-admin": "node --experimental-strip-types --no-warnings scripts/criar-admin.ts"
+    "criar-admin": "node --experimental-strip-types --no-warnings scripts/criar-admin.ts",
+    "db:painel": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/003_painel.sql"
   },
   "dependencies": {
     "next": "^15.1.0",

@@ -5,6 +5,7 @@ E-commerce de moda e produtos virais em **dropshipping nacional**, preparado par
 - **Arquitetura e fluxo de dados:** [docs/ARQUITETURA.md](docs/ARQUITETURA.md)
 - **Plano em 3 fases:** [docs/PLANO-IMPLEMENTACAO.md](docs/PLANO-IMPLEMENTACAO.md)
 - **Segurança e antifraude:** [docs/SEGURANCA.md](docs/SEGURANCA.md)
+- **Painel administrativo (como ligar):** [docs/PAINEL.md](docs/PAINEL.md)
 - **Banco de dados:** [db/schema.sql](db/schema.sql), [db/seed.sql](db/seed.sql) e [db/002_seguranca.sql](db/002_seguranca.sql) (42 tabelas no total)
 
 ## O que já funciona neste pacote
@@ -29,6 +30,7 @@ npm install
 npm run db:criar              # cria as tabelas
 npm run db:popular            # canais, tarifas de exemplo, regras e termos proibidos
 npm run db:seguranca          # tabelas de antifraude, login do painel e auditoria
+npm run db:painel             # radar de oportunidades e interesses de clientes
 npm run criar-admin -- "Seu Nome" voce@email.com "senha-com-12-ou-mais"   # mostra o código para o app autenticador
 npm run testar                # testa precificação, trava, feed e segurança (sem banco)
 npm run dev                   # http://localhost:3000

@@ -275,3 +275,41 @@ ul { list-style: none; margin: 0; padding: 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ---------- Captura de ofertas no WhatsApp ---------- */
+.captura {
+  display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center;
+  padding: clamp(28px, 5vw, 56px); border-radius: 32px;
+  background: linear-gradient(135deg, #1d1236, var(--acento-2) 140%); color: var(--fundo);
+}
+.captura-texto { display: grid; gap: 16px; }
+.captura-texto p { color: rgb(255 255 255 / 70%); }
+.captura h2 { color: var(--fundo); }
+.captura-form { display: grid; gap: 16px; }
+.captura-interesses { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.captura-interesses legend { font-weight: 600; margin-bottom: 10px; }
+.captura-interesses button {
+  height: 38px; padding: 0 16px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 500;
+  border: 1.5px solid rgb(255 255 255 / 25%); background: transparent; color: var(--fundo); transition: all 0.15s;
+}
+.captura-interesses button:hover { border-color: var(--fundo); }
+.captura-interesses button.ativo { background: var(--acento); border-color: var(--acento); color: var(--preto); }
+.captura-campos { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
+.captura-campos input {
+  height: 54px; padding: 0 18px; border-radius: 999px; font: inherit; color: var(--preto);
+  border: 0; background: var(--fundo); min-width: 0;
+}
+.captura-campos input:focus { outline: 2px solid var(--acento); }
+.captura-consentimento { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: rgb(255 255 255 / 75%); cursor: pointer; }
+.captura-consentimento input { margin-top: 2px; accent-color: var(--acento); width: 16px; height: 16px; flex: none; }
+.captura-erro { background: rgb(255 255 255 / 92%); color: #b91c1c; padding: 10px 14px; border-radius: 12px; font-weight: 500; }
+.captura-ok { display: grid; gap: 6px; padding: 28px; border-radius: 22px; background: rgb(255 255 255 / 10%); font-size: 17px; }
+.captura-ok strong { font-size: 26px; }
+
+@media (max-width: 1024px) {
+  .captura { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .captura-campos { grid-template-columns: 1fr; }
+  .captura-campos .botao { justify-content: center; }
+}

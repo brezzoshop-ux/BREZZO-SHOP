@@ -4,6 +4,7 @@ import {
   formatarPreco,
   type ProdutoVitrine,
 } from '@/lib/vitrine';
+import CapturaWhatsApp from '@/components/CapturaWhatsApp';
 
 // Atualiza a vitrine a cada 5 minutos sem rebuild
 export const revalidate = 300;
@@ -175,6 +176,20 @@ export default async function PaginaInicial() {
               <div className="banner-orbita" aria-hidden="true">
                 <span /><span /><span />
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* OFERTAS NO WHATSAPP */}
+        <section id="ofertas" className="secao">
+          <div className="container">
+            <div className="captura">
+              <div className="captura-texto">
+                <span className="sobretitulo claro">Ofertas no WhatsApp</span>
+                <h2>Chegou o que você procura? <br />A gente te avisa.</h2>
+                <p>Escolha seus interesses e receba só as novidades que combinam com você. Sem spam.</p>
+              </div>
+              <CapturaWhatsApp />
             </div>
           </div>
         </section>

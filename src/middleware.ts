@@ -20,7 +20,8 @@ const DOMINIOS_PERMITIDOS = [
 
 const CSP = [
   `default-src 'self'`,
-  `script-src ${DOMINIOS_PERMITIDOS} 'unsafe-inline'`,
+  // 'unsafe-eval' só no modo de desenvolvimento (o React precisa dele para o recarregamento rápido)
+  `script-src ${DOMINIOS_PERMITIDOS} 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''}`,
   `connect-src ${DOMINIOS_PERMITIDOS} https://*.analytics.google.com`,
   `img-src 'self' data: blob: https:`,
   `style-src 'self' 'unsafe-inline'`,
@@ -45,10 +46,10 @@ export function middleware(req: NextRequest) {
   }
 
   // Painel: sem cookie → tela de login
-  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login') && !req.cookies.has('brezzo_sessao')) {
+  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login') &&
+      !pathname.startsWith('/admin/primeiro-acesso') && !req.cookies.has('brezzo_sessao')) {
     const url = req.nextUrl.clone();
     url.pathname = '/admin/login';
-    url.searchParams.set('voltar', pathname);
     return NextResponse.redirect(url);
   }
 
