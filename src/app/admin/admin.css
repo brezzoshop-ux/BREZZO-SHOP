@@ -169,3 +169,32 @@
   .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-atalhos { grid-template-columns: 1fr; }
 }
+
+/* ---------- Fornecedores e fila de pedidos ---------- */
+.adm-grade-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.adm-form select, .adm-form input[type=file], .adm-form-linha input {
+  height: 42px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--adm-linha); font: inherit; background: #fbfaf7;
+}
+.adm-form input[type=file] { padding: 8px 12px; height: auto; }
+.adm-form-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adm-form-grade .largo { grid-column: 1 / -1; }
+.adm-form small { font-weight: 400; }
+.adm-faixa p, .adm-erro p { margin-top: 6px; font-weight: 400; }
+.adm-faixa a { text-decoration: underline; }
+.adm-faixa ul { margin: 6px 0 0; padding-left: 18px; font-weight: 400; }
+.adm-detalhes summary { cursor: pointer; font-weight: 600; color: var(--adm-roxo); }
+.adm-detalhes[open] summary { margin-bottom: 12px; }
+.adm-fila { border-color: #fde68a; background: #fffdf5; display: grid; gap: 12px; }
+.adm-fila h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.adm-contador { background: #f59e0b; color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 13px; }
+.adm-fila-lista { display: grid; gap: 12px; }
+.adm-fila-item { background: #fff; border: 1px solid var(--adm-linha); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+.adm-fila-topo { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.adm-mensagem { margin: 0; white-space: pre-wrap; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #faf9f6; border-radius: 12px; padding: 12px; max-height: 220px; overflow: auto; }
+.adm-form-linha { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-form-linha input { height: 32px; font-size: 13px; }
+@media (max-width: 960px) {
+  .adm-grade-2, .adm-form-grade { grid-template-columns: 1fr; }
+}
+.adm-form input, .adm-form select { width: 100%; min-width: 0; box-sizing: border-box; }

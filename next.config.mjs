@@ -6,6 +6,8 @@ const nextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'cdn.brezzoshop.com.br' }],
   },
   poweredByHeader: false,
+  // Planilhas de fornecedor enviadas pelo painel (server actions)
+  experimental: { serverActions: { bodySizeLimit: '10mb' } },
 };
 
 export default nextConfig;

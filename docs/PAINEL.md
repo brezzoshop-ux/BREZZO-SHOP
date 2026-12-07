@@ -41,14 +41,34 @@ Essa tela só funciona uma vez: depois que o dono existe, ela recusa novos cadas
 
 ## 4. Radar automático
 
-O `vercel.json` agenda o radar **uma vez por dia (6h, horário de Brasília)**, que é o máximo do plano gratuito da
+O `vercel.json` agenda o radar **uma vez por dia (6h, horário de Brasília)** e a atualização dos fornecedores às 5h, que é o máximo do plano gratuito da
 Vercel. No plano Pro dá para rodar de hora em hora trocando o `schedule` para `0 * * * *`. O botão
 **Buscar agora** no painel roda na hora.
 
 O radar **só sugere**: nada é cadastrado nem publicado sem você aprovar. Custo e margem são estimativas da IA;
 confirme o custo real com o fornecedor.
 
-## 5. Clientes e WhatsApp (LGPD)
+## 5. Fornecedores (dropshipping)
+
+Todos os produtos da Brezzo são dropshipping: o fornecedor guarda o estoque e envia direto ao cliente.
+
+1. **Fornecedores → Novo fornecedor**: nome, WhatsApp e, se ele tiver, o **link do catálogo em CSV**.
+2. **Importar produtos**: envie a planilha do fornecedor (modelo em *Baixar planilha modelo*). Colunas mínimas:
+   `nome` e `custo`; recomendadas: `sku`, `sku_pai`, `cor`, `tamanho`, `estoque`, `categoria`, `imagens`.
+3. Para cada produto a loja:
+   - cria como **rascunho** (nada vai para o ar sem você ativar em *Produtos*);
+   - calcula o **preço de venda em todos os canais** para garantir a margem líquida alvo (`regras_precificacao`);
+   - aplica a **trava de estoque**: publica só 60% do estoque real e tira da loja quando o fornecedor tem menos de 3.
+4. **Todo dia às 5h** (Brasília) os fornecedores com link de catálogo são sincronizados: custo mudou → preço
+   recalculado; estoque acabou → sai da loja. Sem link, reenvie a planilha quando o fornecedor mandar uma nova.
+   Preço que você alterou à mão não é sobrescrito.
+5. **Pedidos → Pedir ao fornecedor**: cada pedido pago e aprovado pelo antifraude aparece com a mensagem pronta
+   (itens, SKU do fornecedor, destinatário, CPF e endereço). Envie pelo WhatsApp, pague o fornecedor e salve o
+   número do pedido dele e o rastreio. O pedido muda sozinho para *Enviado ao fornecedor* / *Enviado*.
+
+Para ganhar mais por venda, aumente a `margem_liquida_alvo` em `regras_precificacao` (padrão 15%) e reimporte.
+
+## 6. Clientes e WhatsApp (LGPD)
 
 - O formulário “Ofertas no WhatsApp” da página inicial só grava com a caixa de autorização marcada; o texto aceito
   e a data ficam salvos.

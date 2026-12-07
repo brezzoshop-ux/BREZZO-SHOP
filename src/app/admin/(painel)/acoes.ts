@@ -1,10 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { pool } from '@/lib/db';
+import { consultar, pool } from '@/lib/db';
 import { exigirAdminAcao, registrarAuditoria } from '@/lib/admin/sessao';
 import { executarRadar } from '@/services/radar-oportunidades';
 import type { ConteudoSeo } from '@/lib/ia/prompts';
+import { importarCatalogo, sincronizarFeed, type RelatorioImportacao } from '@/services/importar-fornecedor';
 
 /** Aprovar ou descartar uma oportunidade do radar. */
 export async function decidirOportunidade(formulario: FormData) {
@@ -92,4 +93,123 @@ export async function registrarContato(formulario: FormData) {
   await pool.query(`UPDATE clientes SET ultimo_contato_em = now() WHERE id = $1`, [id]);
   await registrarAuditoria(admin, 'cliente.oferta_enviada', 'clientes', id);
   revalidatePath('/admin/clientes');
+}
+
+// ---------------------------------------------------------------------
+// Fornecedores (dropshipping)
+// ---------------------------------------------------------------------
+
+export interface EstadoImportacao {
+  ok: boolean;
+  mensagem: string;
+  relatorio?: RelatorioImportacao;
+}
+
+/** Cadastra ou atualiza um fornecedor. */
+export async function salvarFornecedor(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  const texto = (campo: string) => String(formulario.get(campo) ?? '').trim() || null;
+  const nome = texto('nome');
+  if (!nome) return { ok: false, mensagem: 'Informe o nome do fornecedor.' };
+  const feed = texto('feed_url');
+  if (feed && !/^https:\/\//i.test(feed)) return { ok: false, mensagem: 'O link do feed precisa começar com https://' };
+  const whatsapp = texto('whatsapp')?.replace(/\D/g, '') ?? null;
+  const prazo = Math.max(0, Math.min(30, Number(formulario.get('prazo')) || 2));
+  const id = texto('id');
+
+  const valores = [nome, texto('cnpj'), texto('contato'), whatsapp ? (whatsapp.length <= 11 ? `55${whatsapp}` : whatsapp) : null,
+    texto('email'), texto('uf')?.toUpperCase().slice(0, 2) ?? null, prazo, feed ? 'api' : 'planilha', JSON.stringify(feed ? { feed_url: feed } : {})];
+  if (id) {
+    await pool.query(
+      `UPDATE fornecedores SET nome=$2, cnpj=$3, contato_nome=$4, contato_whatsapp=$5, contato_email=$6, uf_origem=$7,
+              prazo_postagem_dias=$8, tipo_integracao=$9, api_config = (api_config - 'feed_url') || $10::jsonb WHERE id = $1`,
+      [id, ...valores],
+    );
+  } else {
+    await pool.query(
+      `INSERT INTO fornecedores (nome, cnpj, contato_nome, contato_whatsapp, contato_email, uf_origem, prazo_postagem_dias, tipo_integracao, api_config)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`,
+      valores,
+    );
+  }
+  await registrarAuditoria(admin, id ? 'fornecedor.alterado' : 'fornecedor.criado', 'fornecedores', id ?? undefined, { nome });
+  revalidatePath('/admin/fornecedores');
+  return { ok: true, mensagem: `Fornecedor ${nome} salvo.` };
+}
+
+/** Importa a planilha CSV enviada para um fornecedor. */
+export async function importarPlanilha(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  const fornecedorId = String(formulario.get('fornecedor_id') ?? '');
+  const arquivo = formulario.get('arquivo');
+  if (!fornecedorId) return { ok: false, mensagem: 'Escolha o fornecedor.' };
+  if (!(arquivo instanceof File) || arquivo.size === 0) return { ok: false, mensagem: 'Escolha o arquivo da planilha (.csv).' };
+  if (arquivo.size > 8 * 1024 * 1024) return { ok: false, mensagem: 'Arquivo maior que 8 MB: divida a planilha em partes.' };
+  try {
+    const relatorio = await importarCatalogo(fornecedorId, await arquivo.text(), 'planilha');
+    await registrarAuditoria(admin, 'fornecedor.planilha_importada', 'fornecedores', fornecedorId, { ...relatorio, erros: relatorio.erros.length });
+    revalidatePath('/admin/fornecedores');
+    revalidatePath('/admin/produtos');
+    return { ok: relatorio.variacoes > 0, mensagem: relatorio.variacoes ? 'Importação concluída.' : 'Nenhum produto importado.', relatorio };
+  } catch (erro) {
+    return { ok: false, mensagem: (erro as Error).message };
+  }
+}
+
+/** Baixa agora o feed do fornecedor (sem esperar a sincronização diária). */
+export async function sincronizarFornecedorAgora(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  const id = String(formulario.get('id') ?? '');
+  const [f] = await consultar<{ feed: string | null }>(`SELECT api_config->>'feed_url' AS feed FROM fornecedores WHERE id = $1`, [id]);
+  if (!f?.feed) return { ok: false, mensagem: 'Este fornecedor não tem link de feed cadastrado.' };
+  try {
+    const relatorio = await sincronizarFeed(id, f.feed);
+    await registrarAuditoria(admin, 'fornecedor.feed_sincronizado', 'fornecedores', id);
+    revalidatePath('/admin/fornecedores');
+    revalidatePath('/admin/produtos');
+    return { ok: true, mensagem: 'Sincronização concluída.', relatorio };
+  } catch (erro) {
+    return { ok: false, mensagem: (erro as Error).message };
+  }
+}
+
+/**
+ * Registra que o pedido foi feito no fornecedor (número do pedido dele e, se já tiver, o rastreio).
+ * Quando todos os itens do pedido estão com o fornecedor, o pedido passa para "Enviado ao fornecedor".
+ */
+export async function registrarPedidoFornecedor(formulario: FormData) {
+  const admin = await exigirAdminAcao(['dono', 'operador']);
+  const pedidoId = String(formulario.get('pedido_id') ?? '');
+  const fornecedorId = String(formulario.get('fornecedor_id') ?? '');
+  const numero = String(formulario.get('numero') ?? '').trim().slice(0, 80);
+  const rastreio = String(formulario.get('rastreio') ?? '').trim().toUpperCase().slice(0, 40);
+  if (!pedidoId || !fornecedorId || !numero) return;
+
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+    await cliente.query(
+      `UPDATE pedido_itens SET pedido_fornecedor = $3, status_fornecedor = 'solicitado'
+        WHERE pedido_id = $1 AND fornecedor_id = $2`,
+      [pedidoId, fornecedorId, numero],
+    );
+    if (rastreio) {
+      await cliente.query(`INSERT INTO envios (pedido_id, codigo_rastreio, status) VALUES ($1, $2, 'postado')`, [pedidoId, rastreio]);
+    }
+    await cliente.query(
+      `UPDATE pedidos SET status = CASE WHEN $2::boolean THEN 'enviado'::status_pedido ELSE 'enviado_fornecedor'::status_pedido END
+        WHERE id = $1 AND status = 'pago'
+          AND NOT EXISTS (SELECT 1 FROM pedido_itens WHERE pedido_id = $1 AND pedido_fornecedor IS NULL)`,
+      [pedidoId, Boolean(rastreio)],
+    );
+    await cliente.query('COMMIT');
+  } catch (erro) {
+    await cliente.query('ROLLBACK').catch(() => {});
+    throw erro;
+  } finally {
+    cliente.release();
+  }
+  await registrarAuditoria(admin, 'pedido.enviado_fornecedor', 'pedidos', pedidoId, { fornecedorId, numero, rastreio });
+  revalidatePath('/admin/pedidos');
+  revalidatePath('/admin');
 }
