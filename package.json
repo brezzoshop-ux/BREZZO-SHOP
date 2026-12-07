@@ -1,0 +1,32 @@
+{
+  "name": "brezzo-shop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Brezzo Shop — e-commerce de moda e virais em dropshipping nacional, multicanal (Loja, TikTok Shop, Shopee, Amazon, Mercado Livre)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start -p ${PORT:-3000}",
+    "db:criar": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/schema.sql",
+    "db:popular": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/seed.sql",
+    "testar": "node --experimental-strip-types --no-warnings scripts/testar-servicos.ts && node --experimental-strip-types --no-warnings scripts/testar-seguranca.ts",
+    "tipos": "tsc --noEmit",
+    "db:seguranca": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/002_seguranca.sql",
+    "criar-admin": "node --experimental-strip-types --no-warnings scripts/criar-admin.ts"
+  },
+  "dependencies": {
+    "next": "^15.1.0",
+    "pg": "^8.13.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}
