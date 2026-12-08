@@ -47,7 +47,8 @@ export function middleware(req: NextRequest) {
 
   // Painel: sem cookie → tela de login
   if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login') &&
-      !pathname.startsWith('/admin/primeiro-acesso') && !req.cookies.has('brezzo_sessao')) {
+      !pathname.startsWith('/admin/primeiro-acesso') &&
+      !pathname.startsWith('/admin/instalar') && !req.cookies.has('brezzo_sessao')) {
     const url = req.nextUrl.clone();
     url.pathname = '/admin/login';
     return NextResponse.redirect(url);

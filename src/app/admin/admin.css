@@ -224,3 +224,15 @@
 .adm-anuncio-erro { background: #fee2e2; color: #991b1b; text-decoration: none; }
 .adm-sync-ml { display: grid; gap: 6px; justify-items: end; max-width: 420px; }
 .adm-sync-ml p { font-size: 13px; text-align: right; }
+
+/* Instalação */
+.adm-instalar { width: min(620px, 100%); }
+.adm-instalar h2 { font-size: 16px; margin-top: 8px; }
+.adm-checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.adm-checklist li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: 14px; }
+.adm-checklist li > span { width: 16px; font-weight: 700; }
+.adm-checklist li.ok > span { color: var(--adm-verde); }
+.adm-checklist li.falta > span { color: var(--adm-vermelho); }
+.adm-checklist li.opcional { color: var(--adm-sutil); }
+.adm-checklist small { color: var(--adm-sutil); }
+.adm-checklist .adm-erro { width: 100%; font-size: 12px; }

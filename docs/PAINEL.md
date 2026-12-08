@@ -9,7 +9,10 @@ ofertas no WhatsApp e o que procura) e **Canais e integrações** (status de cad
 ## 1. Banco de dados (uma vez)
 
 1. Na Vercel: **Storage → Create Database → Neon (Postgres)** e ligue ao projeto. Isso cria a variável `DATABASE_URL`.
-2. Abra o **SQL Editor** do Neon e rode, nesta ordem, o conteúdo de:
+2. Cadastre as variáveis do passo 2, faça **Redeploy** e abra **`https://SEU-SITE/admin/instalar`**: informe o
+   `ADMIN_TOKEN` e clique em **Instalar**. A tela confere as variáveis e cria/atualiza todas as tabelas (só aplica o que
+   falta; pode rodar de novo sempre que o sistema ganhar uma atualização).
+3. (Alternativa manual) No **SQL Editor** do Neon, rode nesta ordem o conteúdo de:
    `db/schema.sql` → `db/seed.sql` → `db/002_seguranca.sql` → `db/003_painel.sql` → `db/004_plataformas.sql` → `db/005_mercado_livre.sql`
 
 ## 2. Variáveis na Vercel (Settings → Environment Variables)
