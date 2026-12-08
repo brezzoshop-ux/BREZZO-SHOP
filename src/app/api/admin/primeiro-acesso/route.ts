@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ erro: 'As tabelas do banco ainda não foram criadas. Abra /admin/instalar, informe a mesma chave e clique em Instalar.' }, { status: 503 });
   }
   if (Number(total) > 0) {
-    return NextResponse.json({ erro: 'O painel já tem um dono cadastrado. Use a tela de login.' }, { status: 409 });
+    return NextResponse.json({ erro: 'O acesso do dono já foi criado. Entre pelo login ou, se não tem o código do celular, use /admin/recuperar-acesso.' }, { status: 409 });
   }
   if (!nome?.trim() || !emailValido(email)) {
     return NextResponse.json({ erro: 'Informe nome e e-mail válidos.' }, { status: 400 });

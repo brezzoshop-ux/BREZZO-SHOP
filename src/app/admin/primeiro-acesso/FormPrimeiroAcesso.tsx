@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export default function FormPrimeiroAcesso() {
+export default function FormPrimeiroAcesso({ recuperar = false }: { recuperar?: boolean }) {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<{ segredo: string; link: string } | null>(null);
@@ -14,7 +14,7 @@ export default function FormPrimeiroAcesso() {
     if (dados.senha !== dados.confirmar) return setErro('As senhas não conferem.');
     setEnviando(true);
     try {
-      const resp = await fetch('/api/admin/primeiro-acesso', {
+      const resp = await fetch(recuperar ? '/api/admin/recuperar-acesso' : '/api/admin/primeiro-acesso', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(dados),
@@ -33,7 +33,7 @@ export default function FormPrimeiroAcesso() {
     const grupos = resultado.segredo.match(/.{1,4}/g)?.join(' ');
     return (
       <div className="adm-sucesso">
-        <p><strong>Acesso criado!</strong> Agora configure o código de 6 dígitos:</p>
+        <p><strong>{recuperar ? 'Acesso recuperado!' : 'Acesso criado!'}</strong> Agora configure o código de 6 dígitos:</p>
         <ol>
           <li>Instale o <strong>Google Authenticator</strong> (ou Microsoft Authenticator) no celular.</li>
           <li>Toque em <strong>+</strong> → <strong>Inserir chave de configuração</strong>.</li>
@@ -52,13 +52,13 @@ export default function FormPrimeiroAcesso() {
   return (
     <form className="adm-form" onSubmit={criar}>
       <label>Chave de instalação (ADMIN_TOKEN)<input name="chave" type="password" required /></label>
-      <label>Seu nome<input name="nome" required autoComplete="name" /></label>
+      {!recuperar && <label>Seu nome<input name="nome" required autoComplete="name" /></label>}
       <label>E-mail<input name="email" type="email" required autoComplete="username" /></label>
-      <label>Senha (mínimo 12 caracteres)<input name="senha" type="password" required minLength={12} autoComplete="new-password" /></label>
+      <label>{recuperar ? 'Nova senha' : 'Senha'} (mínimo 12 caracteres)<input name="senha" type="password" required minLength={12} autoComplete="new-password" /></label>
       <label>Confirmar senha<input name="confirmar" type="password" required minLength={12} autoComplete="new-password" /></label>
       {erro && <p className="adm-erro" role="alert">{erro}</p>}
       <button className="adm-botao adm-botao-primario adm-botao-largo" disabled={enviando}>
-        {enviando ? 'Criando…' : 'Criar acesso'}
+        {enviando ? 'Enviando…' : recuperar ? 'Gerar novo código' : 'Criar acesso'}
       </button>
     </form>
   );
