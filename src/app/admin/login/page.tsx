@@ -22,6 +22,7 @@ export default async function PaginaLogin() {
         <FormLogin siteKeyTurnstile={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null} />
         <p className="adm-rodape-auth">
           Primeira vez? <a href="/admin/primeiro-acesso">Criar o acesso do dono</a>
+          <br />Sem o código do celular? <a href="/admin/recuperar-acesso">Recuperar acesso</a>
         </p>
       </div>
     </main>
