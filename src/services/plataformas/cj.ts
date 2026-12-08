@@ -14,6 +14,23 @@ const BASE = 'https://developers.cjdropshipping.com/api2.0/v1';
 
 interface RespostaCJ<T> { code?: number; result?: boolean; success?: boolean; message?: string; data?: T }
 
+// A CJ aceita 1 chamada por segundo: todas as chamadas entram numa fila com intervalo mínimo
+const INTERVALO_MS = 1100;
+let fila: Promise<void> = Promise.resolve();
+let ultimaChamada = 0;
+
+function aguardarVez(): Promise<void> {
+  const vez = fila.then(async () => {
+    const espera = ultimaChamada + INTERVALO_MS - Date.now();
+    if (espera > 0) await new Promise((r) => setTimeout(r, espera));
+    ultimaChamada = Date.now();
+  });
+  fila = vez.catch(() => {});
+  return vez;
+}
+
+const limiteExcedido = (status: number, msg?: string) => status === 429 || /too many requests|qps limit/i.test(msg ?? '');
+
 // Pedido de token em andamento: chamadas simultâneas esperam o mesmo (a CJ limita novos tokens)
 let tokenEmAndamento: Promise<string> | null = null;
 
@@ -29,6 +46,7 @@ async function obterTokenCJ(forcarNovo: boolean): Promise<string> {
 
   const apiKey = await obterConfig('CJ_API_KEY');
   if (!apiKey) throw new Error('CJ Dropshipping não configurada: cole a CJ_API_KEY em Canais e integrações.');
+  await aguardarVez();
   const resp = await fetch(`${BASE}/authentication/getAccessToken`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -46,19 +64,28 @@ async function obterTokenCJ(forcarNovo: boolean): Promise<string> {
 
 async function getCJ<T>(caminho: string, params: Record<string, string>): Promise<T> {
   const url = `${BASE}${caminho}?${new URLSearchParams(params)}`;
-  for (const tentativa of [0, 1]) {
-    const resp = await fetch(url, {
-      headers: { 'CJ-Access-Token': await tokenCJ(tentativa === 1) },
-      signal: AbortSignal.timeout(20_000),
-    });
+  let renovouToken = false;
+  let forcarNovo = false;
+  for (let tentativa = 0; tentativa < 4; tentativa++) {
+    const token = await tokenCJ(forcarNovo);
+    forcarNovo = false;
+    await aguardarVez();
+    const resp = await fetch(url, { headers: { 'CJ-Access-Token': token }, signal: AbortSignal.timeout(20_000) });
     const json = (await resp.json().catch(() => ({}))) as RespostaCJ<T>;
-    if ((resp.status === 401 || json.code === 1600001) && tentativa === 0) continue; // token vencido: renova e tenta de novo
+    if (limiteExcedido(resp.status, json.message)) { // passou do limite: espera e tenta de novo
+      await new Promise((r) => setTimeout(r, 1500 * (tentativa + 1)));
+      continue;
+    }
+    if ((resp.status === 401 || json.code === 1600001) && !renovouToken) { // token vencido: renova uma vez
+      renovouToken = forcarNovo = true;
+      continue;
+    }
     if (!resp.ok || (json.code !== undefined && json.code !== 200) || json.data === undefined) {
       throw new Error(`CJ ${caminho}: ${json.message ?? `HTTP ${resp.status}`}`);
     }
     return json.data;
   }
-  throw new Error(`CJ ${caminho}: falha de autenticação.`);
+  throw new Error(`CJ ${caminho}: a CJ está recusando por excesso de chamadas. Tente de novo em 1 minuto.`);
 }
 
 interface ItemListaCJ {
@@ -115,13 +142,15 @@ export async function detalheCJ(pid: string, enviaDoBrasil: boolean | null): Pro
   if (d.productImage?.startsWith('https://')) imagens.unshift(d.productImage);
 
   const variacoes: VariacaoPlataforma[] = [];
+  // Estoque: 1 consulta por variação (máx. 12, por causa do limite de 1 chamada/s); as demais usam o estoque padrão
+  let consultas = 0;
   for (const v of (d.variants ?? []).slice(0, 30)) {
     const preco = lerNumeroSolto(v.variantSellPrice);
     if (!v.vid || !preco) continue;
     // variantKey costuma vir como "Black-M" (cor-tamanho)
     const partes = (v.variantKey ?? '').split('-').map((x) => x.trim()).filter(Boolean);
     let estoque: number | null = null;
-    try {
+    if (consultas++ < 12) try {
       const est = await getCJ<{ countryCode?: string; storageNum?: number; totalInventoryNum?: number }[]>(
         '/product/stock/queryByVid', { vid: v.vid });
       const linhas = enviaDoBrasil ? est.filter((e) => e.countryCode === 'BR') : est;
