@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
 
   const ip = ipDoCliente(req);
   const { email, senha, codigo2fa, turnstileToken } = (await req.json().catch(() => ({}))) as Record<string, string>;
-  if (!(await verificarTurnstile(turnstileToken, ip))) {
+  if (!(await verificarTurnstile(turnstileToken, ip, { liberarSemChave: true }))) {
     return NextResponse.json({ erro: 'Verificação anti-robô falhou.' }, { status: 403 });
   }
 

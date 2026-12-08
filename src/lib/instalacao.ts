@@ -21,9 +21,9 @@ export const ETAPAS: Etapa[] = [
 export const VARIAVEIS = [
   { nome: 'DATABASE_URL', para: 'banco de dados', obrigatoria: true },
   { nome: 'ADMIN_TOKEN', para: 'chave de instalação', obrigatoria: true },
-  { nome: 'TURNSTILE_SECRET', para: 'anti-robô do login (sem ela o login fica bloqueado)', obrigatoria: true },
-  { nome: 'NEXT_PUBLIC_TURNSTILE_SITE_KEY', para: 'anti-robô do login', obrigatoria: true },
-  { nome: 'CRON_SECRET', para: 'tarefas automáticas diárias', obrigatoria: true },
+  { nome: 'TURNSTILE_SECRET', para: 'anti-robô (obrigatória para vender no checkout da loja)', obrigatoria: false },
+  { nome: 'NEXT_PUBLIC_TURNSTILE_SITE_KEY', para: 'anti-robô (obrigatória para vender no checkout da loja)', obrigatoria: false },
+  { nome: 'CRON_SECRET', para: 'tarefas automáticas diárias (radar, fornecedores, Mercado Livre)', obrigatoria: false },
   { nome: 'NEXT_PUBLIC_SITE_URL', para: 'endereço do site nos links e no Mercado Livre', obrigatoria: false },
   { nome: 'CHAVE_CRIPTOGRAFIA', para: 'criptografia das chaves de API (se faltar, usa o ADMIN_TOKEN)', obrigatoria: false },
 ];

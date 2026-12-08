@@ -21,7 +21,7 @@ ofertas no WhatsApp e o que procura) e **Canais e integrações** (status de cad
 |---|---|---|
 | `DATABASE_URL` | banco | criada pelo Neon no passo 1 |
 | `ADMIN_TOKEN` | chave de instalação do primeiro acesso e das integrações | invente uma senha longa (40+ caracteres) |
-| `TURNSTILE_SECRET` e `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | anti-robô do login (**obrigatório**: sem isso o login fica bloqueado) | grátis em dash.cloudflare.com → Turnstile → Add widget com o seu domínio |
+| `TURNSTILE_SECRET` e `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | anti-robô do login e do checkout (**obrigatório para o checkout da loja**; o painel funciona sem, protegido por senha + 2 fatores) | grátis em dash.cloudflare.com → Turnstile → Add widget com o seu domínio |
 | `GROQ_API_KEY` (ou `OPENAI_API_KEY`) | IA dos textos e do radar | console.groq.com → API Keys |
 | `CRON_SECRET` | protege o radar automático | invente uma senha longa |
 | `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REFRESH_TOKEN` | o radar lê as tendências do Mercado Livre | developers.mercadolivre.com.br → criar aplicativo |
