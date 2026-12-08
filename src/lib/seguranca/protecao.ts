@@ -38,11 +38,14 @@ export async function limitarRequisicoes(
  * Cloudflare Turnstile: verificação "não sou robô" invisível, gratuita e sem
  * quebra-cabeça de imagens. Usar no checkout, no login e no cadastro.
  */
-export async function verificarTurnstile(token: string | null | undefined, ip: string): Promise<boolean> {
+export async function verificarTurnstile(
+  token: string | null | undefined, ip: string, opcoes: { liberarSemChave?: boolean } = {},
+): Promise<boolean> {
   const segredo = process.env.TURNSTILE_SECRET;
   if (!segredo) {
     console.warn('[segurança] TURNSTILE_SECRET não configurado: verificação anti-robô desativada.');
-    return process.env.NODE_ENV !== 'production';
+    // No login do painel ainda há senha + código de 2 fatores + bloqueio por tentativas
+    return opcoes.liberarSemChave === true || process.env.NODE_ENV !== 'production';
   }
   if (!token) return false;
   try {

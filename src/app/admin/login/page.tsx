@@ -14,10 +14,10 @@ export default async function PaginaLogin() {
         <h1>Entrar no painel</h1>
         <p className="adm-sutil">Use seu e-mail, sua senha e o código de 6 dígitos do app autenticador.</p>
         {process.env.NODE_ENV === 'production' && !process.env.TURNSTILE_SECRET && (
-          <p className="adm-erro">
-            A proteção anti-robô ainda não foi configurada: o login fica bloqueado até você cadastrar
-            <code>TURNSTILE_SECRET</code> e <code>NEXT_PUBLIC_TURNSTILE_SITE_KEY</code> na Vercel (veja docs/PAINEL.md).
-          </p>
+          <p className="adm-sutil"><small>
+            Dica: ative a proteção anti-robô (Cloudflare Turnstile) quando puder. Ela é obrigatória para o checkout
+            da loja funcionar (veja docs/PAINEL.md).
+          </small></p>
         )}
         <FormLogin siteKeyTurnstile={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? null} />
         <p className="adm-rodape-auth">
