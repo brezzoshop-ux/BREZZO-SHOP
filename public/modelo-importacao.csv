@@ -1,0 +1,5 @@
+sku_pai;sku;nome;descricao;categoria;cor;cor_hex;tamanho;custo;estoque;imagens;ean;peso
+VST-001;VST-001-PRETO-P;Vestido Midi Canelado;Vestido midi em malha canelada com fenda lateral;Feminino;Preto;#111111;P;42,90;35;https://cdn.fornecedor.com.br/vst001-1.jpg|https://cdn.fornecedor.com.br/vst001-2.jpg;;350
+VST-001;VST-001-PRETO-M;Vestido Midi Canelado;Vestido midi em malha canelada com fenda lateral;Feminino;Preto;#111111;M;42,90;28;;;350
+VST-001;VST-001-OFF-M;Vestido Midi Canelado;Vestido midi em malha canelada com fenda lateral;Feminino;Off-white;#f2efe6;M;42,90;12;;;350
+GAR-010;GAR-010-AREIA;Garrafa Térmica Fosca 1L;Mantém gelado por 24h e quente por 12h;Virais;Areia;#d6c7a8;U;31,50;50;https://cdn.fornecedor.com.br/gar010.jpg;7891234567895;420
