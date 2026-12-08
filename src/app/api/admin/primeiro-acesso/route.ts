@@ -20,7 +20,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ erro: 'Chave de instalação incorreta.' }, { status: 401 });
   }
 
-  const [{ total }] = await consultar<{ total: string }>('SELECT COUNT(*) AS total FROM usuarios_admin');
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json({ erro: 'Banco de dados não ligado ao site: na Vercel, abra Storage → Create Database → Neon → Connect e faça Redeploy.' }, { status: 503 });
+  }
+  let total: string;
+  try {
+    [{ total }] = await consultar<{ total: string }>('SELECT COUNT(*) AS total FROM usuarios_admin');
+  } catch {
+    return NextResponse.json({ erro: 'As tabelas do banco ainda não foram criadas. Abra /admin/instalar, informe a mesma chave e clique em Instalar.' }, { status: 503 });
+  }
   if (Number(total) > 0) {
     return NextResponse.json({ erro: 'O painel já tem um dono cadastrado. Use a tela de login.' }, { status: 409 });
   }

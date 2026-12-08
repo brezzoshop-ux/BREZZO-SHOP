@@ -20,7 +20,7 @@ export default function FormPrimeiroAcesso() {
         body: JSON.stringify(dados),
       });
       const json = await resp.json().catch(() => ({}));
-      if (!resp.ok) return setErro(json.erro ?? 'Não foi possível criar o acesso. Confira se o banco de dados está configurado.');
+      if (!resp.ok) return setErro(json.erro ?? 'Não foi possível criar o acesso. Abra /admin/instalar para conferir o banco de dados.');
       setResultado({ segredo: json.segredo, link: json.link });
     } catch {
       setErro('Sem conexão com o servidor. Tente novamente.');
