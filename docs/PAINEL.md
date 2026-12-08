@@ -10,7 +10,7 @@ ofertas no WhatsApp e o que procura) e **Canais e integrações** (status de cad
 
 1. Na Vercel: **Storage → Create Database → Neon (Postgres)** e ligue ao projeto. Isso cria a variável `DATABASE_URL`.
 2. Abra o **SQL Editor** do Neon e rode, nesta ordem, o conteúdo de:
-   `db/schema.sql` → `db/seed.sql` → `db/002_seguranca.sql` → `db/003_painel.sql` → `db/004_plataformas.sql`
+   `db/schema.sql` → `db/seed.sql` → `db/002_seguranca.sql` → `db/003_painel.sql` → `db/004_plataformas.sql` → `db/005_mercado_livre.sql`
 
 ## 2. Variáveis na Vercel (Settings → Environment Variables)
 
@@ -105,3 +105,34 @@ sugerido e o lucro. **Importar produto** cria o rascunho com variações, fotos,
 estoque. Os produtos importados são atualizados todo dia junto com os outros fornecedores.
 
 Antes de ativar: faça **um pedido de teste** com cada fornecedor novo para conferir qualidade, embalagem e prazo.
+
+## 9. Vender no Mercado Livre
+
+**Conectar (uma vez):**
+1. Em developers.mercadolivre.com.br → *Criar aplicação*. Preencha:
+   - **URL de redirecionamento:** `https://SEU-SITE/api/integracoes/mercado_livre/retorno`
+   - **Notificações (callback):** `https://SEU-SITE/api/webhooks/mercado-livre`, tópico **orders_v2** (vendas)
+   - Permissões: leitura e escrita (*read*, *write*, *offline_access*).
+2. Copie o **Client ID** e o **Client Secret** para *Canais e integrações → Mercado Livre → Configurar*.
+3. Clique em **Conectar conta** e autorize com a sua conta de vendedor.
+
+**Publicar:** em *Produtos*, ative o produto na loja e clique em **Publicar no ML**. O sistema:
+- escolhe a categoria pelo título (ou use a que você informar em *Ajustes ML*);
+- envia título (até 60 letras), descrição, fotos, variações de cor/tamanho com o SKU da loja e o **preço do canal
+  Mercado Livre** (já com a comissão e a sua margem). O ML exige o mesmo preço em todas as variações: vale o maior;
+- publica o estoque com a trava de segurança e o prazo de postagem do fornecedor;
+- tipo de anúncio **Clássico** (para Premium, salve `ML_TIPO_ANUNCIO=gold_pro` nas configurações).
+
+Se a categoria exigir mais informações (material, estilo…), o erro do ML aparece embaixo do botão com o nome dos
+campos. Preencha em **Ajustes ML** (uma linha por campo: `MATERIAL=Algodão`) e publique de novo.
+
+**Automático depois de publicado:**
+- todo dia (5h30 de Brasília), depois da atualização dos fornecedores, preço e estoque vão para o ML; sem estoque ou
+  produto pausado na loja → anúncio pausado; voltou → reativado. O botão **↻ Sincronizar Mercado Livre** faz na hora;
+- cada venda paga chega na hora em *Pedidos → Pedir ao fornecedor*, com destinatário, CPF e o botão
+  **Baixar etiqueta ML**. Mande a etiqueta ao fornecedor junto com a mensagem: ele cola no pacote e posta.
+  Venda cancelada no ML → pedido cancelado no painel.
+
+**Importante (regra do ML):** a venda precisa ser postada em 1–2 dias úteis com a etiqueta do Mercado Envios.
+Por isso o painel não publica no ML produtos que saem do exterior; use fornecedores que enviam do Brasil
+(armazém BR da CJ ou fornecedor nacional) e que aceitem postar com a etiqueta que você enviar.

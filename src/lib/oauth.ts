@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { NextRequest } from 'next/server';
-import { obterConfig, salvarConfig } from '@/lib/config';
+import { obterConfig } from '@/lib/config';
+import { salvarTokensML } from '@/services/marketplaces/mercado-livre';
 import { trocarCodigoAliExpress, urlAutorizacaoAliExpress } from '@/services/plataformas/aliexpress';
 
 /** Autorização OAuth das plataformas que exigem "Conectar conta" (Mercado Livre e AliExpress). */
@@ -33,8 +34,9 @@ export async function trocarCodigo(plataforma: PlataformaOAuth, codigo: string, 
     body: new URLSearchParams({ grant_type: 'authorization_code', client_id: clientId, client_secret: clientSecret, code: codigo, redirect_uri: retorno }),
     signal: AbortSignal.timeout(15_000),
   });
-  const json = (await resp.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; message?: string };
+  const json = (await resp.json().catch(() => ({}))) as {
+    access_token?: string; refresh_token?: string; expires_in?: number; user_id?: number; message?: string;
+  };
   if (!json.access_token || !json.refresh_token) throw new Error(`Mercado Livre recusou: ${json.message ?? `HTTP ${resp.status}`}`);
-  await salvarConfig('ML_ACCESS_TOKEN', json.access_token);
-  await salvarConfig('ML_REFRESH_TOKEN', json.refresh_token);
+  await salvarTokensML(json);
 }

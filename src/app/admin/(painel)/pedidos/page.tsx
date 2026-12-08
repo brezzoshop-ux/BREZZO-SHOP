@@ -4,7 +4,7 @@ import { registrarPedidoFornecedor } from '../acoes';
 
 interface Endereco { cep?: string; logradouro?: string; numero?: string; complemento?: string; bairro?: string; cidade?: string; uf?: string }
 
-function mensagemFornecedor(p: { numero: string; cliente: string | null; cpf: string | null; whatsapp: string | null; endereco: Endereco; itens: { sku: string; titulo: string; quantidade: number }[] }) {
+function mensagemFornecedor(p: { numero: string; cliente: string | null; cpf: string | null; whatsapp: string | null; endereco: Endereco; itens: { sku: string; titulo: string; quantidade: number }[]; etiqueta_ml: boolean }) {
   const e = p.endereco;
   const cep = (e.cep ?? '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
   return [
@@ -18,6 +18,8 @@ function mensagemFornecedor(p: { numero: string; cliente: string | null; cpf: st
     `Endereço: ${e.logradouro ?? ''}, ${e.numero ?? ''}${e.complemento ? ` - ${e.complemento}` : ''} - ${e.bairro ?? ''}`,
     `${e.cidade ?? ''}/${e.uf ?? ''} - CEP ${cep}`,
     '',
+    p.etiqueta_ml ? 'IMPORTANTE: venda do Mercado Livre. Use a ETIQUETA EM ANEXO (PDF) no pacote e poste em até 1 dia útil.' : null,
+    p.etiqueta_ml ? '' : null,
     'Por favor, me envie o número do pedido e o código de rastreio. Obrigado!',
   ].filter((l) => l !== null).join('\n');
 }
@@ -42,12 +44,13 @@ export default async function Pedidos() {
   const fila = await consultarOuPadrao<{
     pedido_id: string; numero: string; criado_em: Date; cliente: string | null; cpf: string | null; whatsapp: string | null;
     endereco: Endereco; fornecedor_id: string; fornecedor: string; fornecedor_whats: string | null; prazo: number;
-    itens: { sku: string; titulo: string; quantidade: number }[]; custo: string | null;
+    itens: { sku: string; titulo: string; quantidade: number }[]; custo: string | null; canal: string; etiqueta_ml: boolean;
   }>(
     `SELECT p.id AS pedido_id, p.numero, p.criado_em, c.nome AS cliente, c.cpf, c.whatsapp, p.endereco_entrega AS endereco,
             f.id AS fornecedor_id, f.nome AS fornecedor, f.contato_whatsapp AS fornecedor_whats, f.prazo_postagem_dias AS prazo,
             json_agg(json_build_object('sku', COALESCE(v.sku_fornecedor, i.sku), 'titulo', i.titulo, 'quantidade', i.quantidade)) AS itens,
-            SUM(i.custo_unitario * i.quantidade) AS custo
+            SUM(i.custo_unitario * i.quantidade) AS custo, p.canal,
+            EXISTS (SELECT 1 FROM envios e WHERE e.pedido_id = p.id AND e.id_externo IS NOT NULL) AS etiqueta_ml
        FROM pedidos p
        JOIN pedido_itens i ON i.pedido_id = p.id AND i.pedido_fornecedor IS NULL
        JOIN fornecedores f ON f.id = i.fornecedor_id
@@ -76,11 +79,15 @@ export default async function Pedidos() {
               return (
                 <article key={`${f.pedido_id}-${f.fornecedor_id}`} className="adm-fila-item">
                   <div className="adm-fila-topo">
-                    <strong>#{f.numero} · {f.fornecedor}</strong>
+                    <strong>#{f.numero} · {f.fornecedor}{f.canal !== 'loja_propria' && ` · ${ROTULO_CANAL[f.canal] ?? f.canal}`}</strong>
                     <span className="adm-sutil">{dataHora(f.criado_em)} · custo {reais(f.custo)}</span>
                   </div>
                   <pre className="adm-mensagem">{texto}</pre>
                   <div className="adm-linha-acoes">
+                    {f.etiqueta_ml && (
+                      <a className="adm-botao adm-botao-pequeno" target="_blank" rel="noreferrer"
+                         href={`/api/admin/mercado-livre/etiqueta?pedido=${f.pedido_id}`}>Baixar etiqueta ML</a>
+                    )}
                     {f.fornecedor_whats && (
                       <a className="adm-botao adm-botao-pequeno adm-botao-whats" target="_blank" rel="noreferrer"
                          href={`https://wa.me/${f.fornecedor_whats}?text=${encodeURIComponent(texto)}`}>Enviar ao fornecedor</a>

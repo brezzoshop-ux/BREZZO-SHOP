@@ -47,8 +47,8 @@ export const CANAIS: CanalIntegracao[] = [
   },
   {
     codigo: 'mercado_livre', nome: 'Mercado Livre', tipo: 'marketplace',
-    como: 'API oficial (OAuth): anúncios, estoque, preço, perguntas e pedidos.',
-    requisitos: 'Conta de vendedor + aplicativo em developers.mercadolivre.com.br (o radar de oportunidades também usa).',
+    como: 'Integração direta: publica anúncios com variações, mantém preço e estoque em dia e traz as vendas para Pedidos (com a etiqueta do Mercado Envios).',
+    requisitos: 'Conta de vendedor + aplicativo em developers.mercadolivre.com.br. No app: URL de retorno /api/integracoes/mercado_livre/retorno e notificações em /api/webhooks/mercado-livre (tópico orders_v2).',
     variaveis: ['ML_CLIENT_ID', 'ML_CLIENT_SECRET'], viaHub: true,
     rotulos: { ML_CLIENT_ID: 'Client ID (App ID)', ML_CLIENT_SECRET: 'Client Secret' }, publicas: ['ML_CLIENT_ID'],
     oauth: 'mercado_livre', chaveConexao: 'ML_REFRESH_TOKEN', ondeConseguir: 'https://developers.mercadolivre.com.br/devcenter',

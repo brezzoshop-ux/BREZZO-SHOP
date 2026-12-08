@@ -32,6 +32,7 @@ npm run db:popular            # canais, tarifas de exemplo, regras e termos proi
 npm run db:seguranca          # tabelas de antifraude, login do painel e auditoria
 npm run db:painel             # radar de oportunidades e interesses de clientes
 npm run db:plataformas        # busca de fornecedores (CJ/AliExpress) e conexão de contas
+npm run db:mercadolivre       # anúncios e pedidos do Mercado Livre
 npm run criar-admin -- "Seu Nome" voce@email.com "senha-com-12-ou-mais"   # mostra o código para o app autenticador
 npm run testar                # testa precificação, trava, feed e segurança (sem banco)
 npm run dev                   # http://localhost:3000

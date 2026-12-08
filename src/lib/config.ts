@@ -51,6 +51,11 @@ export async function obterConfig(chave: string): Promise<string | null> {
   return valor;
 }
 
+/** Descarta o valor em cache (para reler do banco algo que outro servidor pode ter mudado). */
+export function esquecerConfig(chave: string) {
+  cache.delete(chave);
+}
+
 export async function salvarConfig(chave: string, valor: string | null, secreto = true) {
   cache.delete(chave);
   if (valor === null || valor === '') {

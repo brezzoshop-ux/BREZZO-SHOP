@@ -7,6 +7,7 @@ import { CANAIS } from '@/lib/admin/canais';
 import { salvarConfig } from '@/lib/config';
 import { importarDaPlataforma } from '@/services/busca-fornecedores';
 import { executarRadar } from '@/services/radar-oportunidades';
+import { importarPedidosML, publicarNoMercadoLivre, sincronizarAnunciosML } from '@/services/marketplaces/mercado-livre';
 import type { ConteudoSeo } from '@/lib/ia/prompts';
 import { importarCatalogo, sincronizarFeed, type RelatorioImportacao } from '@/services/importar-fornecedor';
 
@@ -261,6 +262,69 @@ export async function importarDaBusca(_anterior: EstadoImportacao | null, formul
     await registrarAuditoria(admin, 'produto.importado_plataforma', 'produtos', `${plataforma}:${id}`);
     revalidatePath('/admin/produtos');
     return { ok: relatorio.variacoes > 0, mensagem: relatorio.variacoes ? `Importado com ${relatorio.variacoes} variação(ões). Está em Produtos como rascunho.` : 'Nada importado.', relatorio };
+  } catch (erro) {
+    return { ok: false, mensagem: (erro as Error).message };
+  }
+}
+
+// ---------------------------------------------------------------------
+// Mercado Livre (anúncios e pedidos)
+// ---------------------------------------------------------------------
+
+/** Publica o produto no Mercado Livre (ou, se já publicado, atualiza preço e estoque). */
+export async function publicarProdutoML(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  const id = String(formulario.get('id') ?? '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, mensagem: 'Produto inválido.' };
+  try {
+    const r = await publicarNoMercadoLivre(id);
+    await registrarAuditoria(admin, 'mercado_livre.publicado', 'produtos', id, { item: r.itemId });
+    revalidatePath('/admin/produtos');
+    return { ok: true, mensagem: [`Publicado no Mercado Livre (${r.itemId}).`, ...r.avisos].join(' ') };
+  } catch (erro) {
+    revalidatePath('/admin/produtos');
+    return { ok: false, mensagem: (erro as Error).message };
+  }
+}
+
+/** Categoria e atributos extras exigidos pelo Mercado Livre para um produto. */
+export async function salvarAjustesML(_anterior: EstadoImportacao | null, formulario: FormData): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  const id = String(formulario.get('id') ?? '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, mensagem: 'Produto inválido.' };
+  const categoria = String(formulario.get('categoria') ?? '').trim().toUpperCase();
+  if (categoria && !/^MLB\d{2,12}$/.test(categoria)) return { ok: false, mensagem: 'Categoria deve ser como MLB1234.' };
+  const atributos: Record<string, string> = {};
+  for (const linha of String(formulario.get('atributos') ?? '').split('\n')) {
+    const [chave, ...resto] = linha.split('=');
+    const valor = resto.join('=').trim();
+    if (!chave.trim() && !valor) continue;
+    const idAttr = chave.trim().toUpperCase();
+    if (!/^[A-Z0-9_]{2,60}$/.test(idAttr) || !valor) return { ok: false, mensagem: `Linha inválida: "${linha.trim()}". Use ID=valor, ex.: MATERIAL=Algodão` };
+    atributos[idAttr] = valor.slice(0, 255);
+  }
+  await pool.query(`UPDATE produtos SET ml_categoria_id = $2, ml_atributos = $3 WHERE id = $1`,
+    [id, categoria || null, JSON.stringify(atributos)]);
+  await registrarAuditoria(admin, 'mercado_livre.ajustes', 'produtos', id, { categoria, atributos: Object.keys(atributos) });
+  revalidatePath('/admin/produtos');
+  return { ok: true, mensagem: 'Ajustes salvos. Clique em Publicar de novo.' };
+}
+
+/** Envia preço/estoque a todos os anúncios e busca vendas novas agora. */
+export async function sincronizarMLAgora(_anterior: EstadoImportacao | null): Promise<EstadoImportacao> {
+  const admin = await exigirAdminAcao();
+  try {
+    const anuncios = await sincronizarAnunciosML();
+    const pedidos = await importarPedidosML(7);
+    await registrarAuditoria(admin, 'mercado_livre.sincronizado', 'anuncios_canal');
+    revalidatePath('/admin/produtos');
+    revalidatePath('/admin/pedidos');
+    const erros = [...anuncios.erros, ...pedidos.erros];
+    return {
+      ok: !erros.length,
+      mensagem: `${anuncios.atualizados} anúncio(s) atualizado(s), ${pedidos.novos} venda(s) nova(s).`
+        + (erros.length ? ` Erros: ${erros.slice(0, 3).join(' · ')}` : ''),
+    };
   } catch (erro) {
     return { ok: false, mensagem: (erro as Error).message };
   }
