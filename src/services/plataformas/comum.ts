@@ -1,4 +1,4 @@
-import { obterConfig } from '@/lib/config';
+import { obterConfig, salvarConfig } from '@/lib/config';
 
 /**
  * Tipos e regras comuns da busca de fornecedores em plataformas de dropshipping.
@@ -49,16 +49,54 @@ export interface DetalheProduto {
   lojaNome: string | null;
 }
 
-/** Cotação do dólar: AwesomeAPI (pública, sem chave) ou valor fixo salvo em COTACAO_USD. */
+let cotacaoEmCache: { valor: number; ate: number } | null = null;
+
+const valida = (v: unknown) => { const n = Number(v); return n > 1 && n < 50 ? n : null; };
+
+async function buscarJson(url: string): Promise<unknown> {
+  const resp = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
+
+/** Dólar PTAX do Banco Central (últimos dias úteis). */
+async function dolarBancoCentral(): Promise<number | null> {
+  const fmt = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${d.getFullYear()}`;
+  const fim = new Date();
+  const inicio = new Date(Date.now() - 10 * 86_400_000);
+  const url = 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)'
+    + `?@dataInicial='${fmt(inicio)}'&@dataFinalCotacao='${fmt(fim)}'&$format=json`;
+  const json = (await buscarJson(url)) as { value?: { cotacaoVenda?: number }[] };
+  return valida(json.value?.at(-1)?.cotacaoVenda);
+}
+
+/**
+ * Cotação do dólar em reais. Ordem: valor fixo salvo em COTACAO_USD → AwesomeAPI → Banco Central (PTAX)
+ * → open.er-api.com → última cotação que deu certo. Guarda por 6 horas.
+ */
 export async function cotacaoDolar(): Promise<number> {
-  const fixa = Number(await obterConfig('COTACAO_USD'));
-  if (fixa > 0) return fixa;
-  const resp = await fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL', { signal: AbortSignal.timeout(8000) });
-  if (!resp.ok) throw new Error('Não foi possível obter a cotação do dólar. Salve COTACAO_USD em Integrações.');
-  const json = (await resp.json()) as { USDBRL?: { ask?: string } };
-  const valor = Number(json.USDBRL?.ask);
-  if (!(valor > 0)) throw new Error('Cotação do dólar inválida.');
-  return valor;
+  const fixa = valida(String(await obterConfig('COTACAO_USD') ?? '').replace(',', '.'));
+  if (fixa) return fixa;
+  if (cotacaoEmCache && cotacaoEmCache.ate > Date.now()) return cotacaoEmCache.valor;
+
+  const fontes: (() => Promise<number | null>)[] = [
+    async () => valida(((await buscarJson('https://economia.awesomeapi.com.br/json/last/USD-BRL')) as { USDBRL?: { ask?: string } }).USDBRL?.ask),
+    dolarBancoCentral,
+    async () => valida(((await buscarJson('https://open.er-api.com/v6/latest/USD')) as { rates?: { BRL?: number } }).rates?.BRL),
+  ];
+  for (const fonte of fontes) {
+    try {
+      const valor = await fonte();
+      if (valor) {
+        cotacaoEmCache = { valor, ate: Date.now() + 6 * 3600_000 };
+        await salvarConfig('COTACAO_USD_ULTIMA', String(valor), false).catch(() => {});
+        return valor;
+      }
+    } catch { /* tenta a próxima fonte */ }
+  }
+  const ultima = valida(await obterConfig('COTACAO_USD_ULTIMA'));
+  if (ultima) return ultima;
+  throw new Error('Não foi possível obter a cotação do dólar. Salve o "Dólar fixo" em Canais e integrações → Ajustes de custo.');
 }
 
 /**
